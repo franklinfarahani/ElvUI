@@ -22,9 +22,13 @@ local auraFiltered = {
 	HARMFUL = {},
 	RAID = {}
 }
+-- display-order index map built during full scans: [unit][filter][displayIndex] = auraInstanceID
+-- invalidated (wiped) on partial add/remove since display positions shift
+local auraByIndex = {}
 
 oUF.AuraInfo = auraInfo -- export it, not filtered
 oUF.AuraFiltered = auraFiltered -- by filter
+oUF.AuraByIndex = auraByIndex -- display-index → instanceID, populated on full scans only
 
 local hasValidPlayer
 local eventFrame = CreateFrame('Frame')
@@ -133,12 +137,20 @@ local function TrySkipAura(which, frame, event, unit, showFunc, tryFunc, auras)
 	return show
 end
 
+local processingFilter   -- set by ProcessExisting before each filter pass
+local processingIndex    -- cumulative display index across pages within a filter pass
+
 local function ProcessAura(frame, event, unit, token, ...)
 	local numSlots = select('#', ...)
+	local filterByIndex = processingFilter and auraByIndex[unit] and auraByIndex[unit][processingFilter]
 	for i = 1, numSlots do
 		local slot = select(i, ...)
 		local aura = GetAuraDataBySlot(unit, slot) -- unit verified by ProcessExisting
+		processingIndex = processingIndex + 1 -- each slot occupies one display position
 		if aura then
+			if filterByIndex then
+				filterByIndex[processingIndex] = aura.auraInstanceID
+			end
 			TryAdded('add', frame, event, unit, nil, aura)
 		end
 	end
@@ -152,8 +164,22 @@ local function ProcessTokens(frame, event, unit, success, token, ...)
 end
 
 local function ProcessExisting(frame, event, unit)
+	local unitByIndex = auraByIndex[unit]
+	if unitByIndex then
+		wipe(unitByIndex.HELPFUL)
+		wipe(unitByIndex.HARMFUL)
+	end
+
+	processingFilter = 'HELPFUL'
+	processingIndex = 0
 	ProcessTokens(frame, event, unit, pcall(GetAuraSlots, unit, 'HELPFUL'))
+
+	processingFilter = 'HARMFUL'
+	processingIndex = 0
 	ProcessTokens(frame, event, unit, pcall(GetAuraSlots, unit, 'HARMFUL'))
+
+	processingFilter = nil
+	processingIndex = nil
 end
 
 local function ShouldSkipAura(frame, event, unit, updateInfo, showFunc)
@@ -166,6 +192,12 @@ local function ShouldSkipAura(frame, event, unit, updateInfo, showFunc)
 		local added = TrySkipAura('add', frame, event, unit, showFunc, TryAdded, updateInfo.addedAuras)
 		local updated = TrySkipAura('update', frame, event, unit, showFunc, TryUpdated, updateInfo.updatedAuraInstanceIDs)
 		local removed = TrySkipAura('remove', frame, event, unit, showFunc, TryRemove, updateInfo.removedAuraInstanceIDs)
+
+		-- add/remove shifts display positions; wipe index map so consumers fall back to GetAuraDataByIndex
+		if (updateInfo.addedAuras or updateInfo.removedAuraInstanceIDs) and auraByIndex[unit] then
+			wipe(auraByIndex[unit].HELPFUL)
+			wipe(auraByIndex[unit].HARMFUL)
+		end
 
 		if added then return false end -- a new aura has appeared
 		if updated then return false end -- an existing aura has been altered
@@ -184,6 +216,12 @@ end
 function oUF:ClearUnitAuraInfo(unit)
 	wipe(auraInfo[unit])
 
+	local unitByIndex = auraByIndex[unit]
+	if unitByIndex then
+		wipe(unitByIndex.HELPFUL)
+		wipe(unitByIndex.HARMFUL)
+	end
+
 	for _, data in next, auraFiltered do
 		wipe(data[unit])
 	end
@@ -192,6 +230,10 @@ end
 function oUF:CreateUnitAuraInfo(unit)
 	if not auraInfo[unit] then
 		auraInfo[unit] = {}
+	end
+
+	if not auraByIndex[unit] then
+		auraByIndex[unit] = { HELPFUL = {}, HARMFUL = {} }
 	end
 
 	for _, data in next, auraFiltered do
