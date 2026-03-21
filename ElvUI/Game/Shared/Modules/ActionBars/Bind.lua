@@ -206,7 +206,8 @@ function AB:BindUpdate(button, spellmacro)
 		if bind.name then button.bindstring = 'MACRO '..bind.name end
 	elseif spellmacro == 'MICRO' then
 		bind.name = button.tooltipText
-		button.bindstring = button.commandName
+		local microState = AB.blizzButtonState[button]
+		button.bindstring = button.commandName or (microState and microState.commandName)
 		trigger = true
 	elseif spellmacro == 'BAG' then
 		if button.itemID then

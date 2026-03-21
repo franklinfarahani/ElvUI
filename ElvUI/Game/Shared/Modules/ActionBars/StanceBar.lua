@@ -149,12 +149,12 @@ function AB:PositionAndSizeBarShapeShift()
 		if i > numButtons then
 			button:SetScale(0.00001)
 			button:SetAlpha(0)
-			button.handleBackdrop = nil
+			AB.getButtonState(button).handleBackdrop = nil
 		else
 			button:SetScale(1)
 			button:SetAlpha(db.alpha)
 			lastShownButton = button
-			button.handleBackdrop = true -- keep over HandleButton
+			AB.getButtonState(button).handleBackdrop = true -- keep over HandleButton
 		end
 
 		AB:HandleButton(bar, button, i, lastButton, lastColumnButton)
