@@ -75,7 +75,7 @@ end
 local function TotemOnUpdate(self, elapsed)
 	self.elapsed = (self.elapsed or 0) + elapsed
 
-	if (self.elapsed >= .01) then
+	if (self.elapsed >= .1) then
 		self.elapsed = 0
 
 		local _, _, startTime, expiration = GetTotemInfo(self:GetID())
