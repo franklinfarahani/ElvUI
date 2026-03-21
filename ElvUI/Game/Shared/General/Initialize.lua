@@ -8,8 +8,10 @@ local _G = _G
 local strsplit, gsub, tinsert, next, type, wipe = strsplit, gsub, tinsert, next, type, wipe
 local tostring, tonumber, strfind, strmatch = tostring, tonumber, strfind, strmatch
 
+local floor = floor
 local CreateFrame = CreateFrame
 local GetBuildInfo = GetBuildInfo
+local GetFramerate = GetFramerate
 local GetLocale = GetLocale
 local GetTime = GetTime
 local ReloadUI = ReloadUI
@@ -345,32 +347,22 @@ do
 		end
 	end
 
-	local ignore, wait, rate = true, 0, 0
-	local TrackRate = function(_, elapsed)
-		if wait < 1 then
-			wait = wait + elapsed
-			rate = rate + 1
-		else
-			wait = 0
-
-			if ignore then -- ignore the first update
-				ignore = false
-			else
-				CollectRate(rate)
-			end
-
-			rate = 0 -- ok reset it
-		end
-	end
-
+	local ignore = true
 	local ResetRate = function()
 		wipe(fps)
 
 		ignore = true -- ignore the first again
 	end
 
+	C_Timer.NewTicker(1, function()
+		if ignore then
+			ignore = false
+		else
+			CollectRate(floor(GetFramerate()))
+		end
+	end)
+
 	local frame = CreateFrame('Frame')
-	frame:SetScript('OnUpdate', TrackRate)
 	frame:SetScript('OnEvent', ResetRate)
 	frame:RegisterEvent('PLAYER_ENTERING_WORLD')
 end

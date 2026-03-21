@@ -16,6 +16,29 @@ local UnitIsUnit = UnitIsUnit
 local UnitReaction = UnitReaction
 local UnitInPartyIsAI = UnitInPartyIsAI
 
+local activeGlowWatchers = {}
+local toHide = {}
+local glowTick = CreateFrame('Frame')
+local function GlowTick_OnUpdate(_, elapsed)
+	for watcher, frame in next, activeGlowWatchers do
+		if watcher.elapsed and watcher.elapsed > 0.1 then
+			if not UF:FrameGlow_MouseOnUnit(frame) then
+				toHide[#toHide + 1] = watcher
+			end
+			watcher.elapsed = 0
+		else
+			watcher.elapsed = (watcher.elapsed or 0) + elapsed
+		end
+	end
+	for i = 1, #toHide do
+		toHide[i]:Hide()
+		toHide[i] = nil
+	end
+	if not next(activeGlowWatchers) then
+		glowTick:SetScript('OnUpdate', nil)
+	end
+end
+
 function UF:FrameGlow_MouseOnUnit(frame)
 	if frame and frame:IsVisible() and E:UnitExists('mouseover') then
 		local unit = (E:UnitExists(frame.unit) and frame.unit) or (frame.isForced and 'player')
@@ -379,6 +402,8 @@ end
 function UF:Construct_FrameGlow(frame, glow)
 	if frame.Health and frame.FrameGlow then
 		frame.FrameGlow:SetScript('OnHide', function(watcher)
+			activeGlowWatchers[watcher] = nil
+
 			UF:FrameGlow_HideGlow(glow)
 
 			if watcher.texture and watcher.texture:IsShown() then
@@ -386,14 +411,11 @@ function UF:Construct_FrameGlow(frame, glow)
 			end
 		end)
 
-		frame.FrameGlow:SetScript('OnUpdate', function(watcher, elapsed)
-			if watcher.elapsed and watcher.elapsed > 0.1 then
-				if not UF:FrameGlow_MouseOnUnit(frame) then
-					watcher:Hide()
-				end
-				watcher.elapsed = 0
-			else
-				watcher.elapsed = (watcher.elapsed or 0) + elapsed
+		frame.FrameGlow:SetScript('OnShow', function(watcher)
+			watcher.elapsed = 0
+			activeGlowWatchers[watcher] = frame
+			if not glowTick:GetScript('OnUpdate') then
+				glowTick:SetScript('OnUpdate', GlowTick_OnUpdate)
 			end
 		end)
 

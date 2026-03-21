@@ -8,7 +8,9 @@ local activeObjects = {}
 local handledObjects = {}
 local TARGET_FPS = 60
 local AMOUNT = 0.33
+local SMOOTHIE_THROTTLE = 0.016 -- ~60fps cap
 
+local smoothieAccum = 0
 local frame = CreateFrame('Frame')
 function E:Smoothing_IsCloseEnough(new, target, range)
 	if range > 0 then
@@ -19,6 +21,11 @@ function E:Smoothing_IsCloseEnough(new, target, range)
 end
 
 function E:Smoothing_OnUpdate(elapsed)
+	smoothieAccum = smoothieAccum + elapsed
+	if smoothieAccum < SMOOTHIE_THROTTLE then return end
+	elapsed = smoothieAccum
+	smoothieAccum = 0
+
 	for object, target in next, activeObjects do
 		local new = Lerp(object._value, target, E:Clamp(AMOUNT * elapsed * TARGET_FPS))
 		if E:Smoothing_IsCloseEnough(new, target, object._max - object._min) then
@@ -30,6 +37,10 @@ function E:Smoothing_OnUpdate(elapsed)
 		object:SetValue_(new)
 		object._value = new
 	end
+
+	if not next(activeObjects) then
+		frame:SetScript('OnUpdate', nil)
+	end
 end
 
 function E:Smoothing_SetSmoothedValue(value)
@@ -39,6 +50,11 @@ function E:Smoothing_SetSmoothedValue(value)
 
 	self._value = self:GetValue()
 	activeObjects[self] = E:Clamp(value, self._min, self._max)
+
+	if not frame:GetScript('OnUpdate') then
+		smoothieAccum = 0
+		frame:SetScript('OnUpdate', E.Smoothing_OnUpdate)
+	end
 end
 
 function E:Smoothing_SetSmoothedMinMaxValues(min, max)
@@ -84,6 +100,7 @@ function E:Smoothing_Enable(bar)
 	end
 
 	if not frame:GetScript('OnUpdate') then
+		smoothieAccum = 0
 		frame:SetScript('OnUpdate', E.Smoothing_OnUpdate)
 	end
 
