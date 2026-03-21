@@ -246,13 +246,14 @@ function AB:CreateBarPet()
 			button:Show() -- for some reason they start hidden on DF ?
 		end
 
-		button.parentName = 'ElvUI_BarPet'
+		-- Store ElvUI state off the Blizzard secure frame to avoid taint (WoW 12.0+)
+		AB.getButtonState(button).parentName = 'ElvUI_BarPet'
 		button.cooldown:SetAllPoints(button.icon)
 
 		bar.buttons[i] = button
 
 		if not E.Retail then
-			button.commandName = 'BONUSACTIONBUTTON'..i -- to support KB like retail
+			AB.getButtonState(button).commandName = 'BONUSACTIONBUTTON'..i -- to support KB like retail
 		end
 
 		AB:HookScript(button, 'OnEnter', 'Button_OnEnter')

@@ -306,6 +306,19 @@ function E:NewColorTable(r, g, b, a) -- this function doesnt update the color to
 	return E:VerifyColorTable({ r = r, g = g, b = b, a = a })
 end
 
+-- Returns a weak-keyed state table and a getter that auto-creates per-key subtables.
+-- Use the table for reads (no auto-create), getter for writes.
+-- Weak keys allow GC to collect entries when frames are destroyed.
+function E:CreateFrameStateTable()
+	local t = setmetatable({}, {__mode = 'k'})
+	local function get(frame)
+		local s = t[frame]
+		if not s then s = {}; t[frame] = s end
+		return s
+	end
+	return t, get
+end
+
 function E:UpdateColorTable(color, data)
 	local r, g, b, a
 
