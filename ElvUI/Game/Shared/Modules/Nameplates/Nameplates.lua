@@ -270,6 +270,10 @@ function NP:Update_ClassPowerTwo(nameplate)
 end
 
 function NP:StyleTargetPlate(nameplate)
+	if nameplate.SetFlattensRenderLayers then
+		nameplate:SetFlattensRenderLayers(true)
+	end
+
 	nameplate:SetScale(E.Retail and 1 or E.uiscale)
 	nameplate:ClearAllPoints()
 	nameplate:Point('CENTER')
@@ -312,6 +316,10 @@ function NP:PostUpdateAllElements(event)
 end
 
 function NP:StylePlate(nameplate)
+	if nameplate.SetFlattensRenderLayers then
+		nameplate:SetFlattensRenderLayers(true)
+	end
+
 	nameplate:SetScale(E.Retail and 1 or E.uiscale)
 	nameplate:ClearAllPoints()
 	nameplate:Point('CENTER')
