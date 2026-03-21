@@ -38,6 +38,8 @@ local UnitInRange = UnitInRange
 local UnitInParty = UnitInParty
 local UnitInRaid = UnitInRaid
 local UnitIsConnected = UnitIsConnected
+local GetNumGroupMembers = GetNumGroupMembers
+local IsInRaid = IsInRaid
 
 local function Update(self, event)
 	local element = self.Range
@@ -97,7 +99,8 @@ local timer = 0
 local function OnRangeUpdate(_, elapsed)
 	timer = timer + elapsed
 
-	if(timer >= .20) then
+	local throttle = (IsInRaid() and GetNumGroupMembers() > 25) and .30 or .20
+	if(timer >= throttle) then
 		for _, object in next, _FRAMES do
 			if object:IsVisible() then
 				Path(object, 'OnUpdate')
