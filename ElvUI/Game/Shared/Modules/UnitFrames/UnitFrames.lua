@@ -1543,6 +1543,10 @@ function UF:UpdateAllHeaders(skip)
 end
 
 do
+	-- Scale eventless throttles up in large raids to reduce per-frame work.
+	-- Updated on GROUP_ROSTER_UPDATE via UF:UpdateEventlessThrottle().
+	local eventlessScale = 1.0
+
 	local function EventlessUpdate(frame, elapsed)
 		local unit = frame.__eventless and frame.unit
 		local ok, guid = pcall(UnitGUID, unit)
@@ -1550,7 +1554,7 @@ do
 
 		if E:IsSecretValue(guid) then
 			local frequency = frame.elapsed or 0
-			if frequency > frame.onUpdateSecrets then
+			if frequency > frame.onUpdateSecrets * eventlessScale then
 				frame:UpdateAllElements('OnUpdate')
 
 				frame.elapsed = 0
@@ -1559,7 +1563,7 @@ do
 			end
 		else
 			local frequency = frame.elapsed or 0
-			if frequency > frame.onUpdateElements then
+			if frequency > frame.onUpdateElements * eventlessScale then
 				if frame.lastGUID ~= guid then
 					frame:UpdateAllElements('OnUpdate')
 					frame.lastGUID = guid
@@ -1574,7 +1578,7 @@ do
 			end
 
 			local prediction = frame.elapsedPrediction or 0
-			if prediction > frame.onUpdatePrediction then
+			if prediction > frame.onUpdatePrediction * eventlessScale then
 				if frame:IsElementEnabled('HealthPrediction') then frame.HealthPrediction:ForceUpdate() end
 				if frame:IsElementEnabled('PowerPrediction') then frame.PowerPrediction:ForceUpdate() end
 				if frame:IsElementEnabled('RaidTargetIndicator') then frame.RaidTargetIndicator:ForceUpdate() end
@@ -1585,7 +1589,7 @@ do
 			end
 
 			local auras = frame.elapsedAuras or 0
-			if auras > frame.onUpdateAuras and frame:IsElementEnabled('Auras') then
+			if auras > frame.onUpdateAuras * eventlessScale and frame:IsElementEnabled('Auras') then
 				if frame.Auras then frame.Auras:ForceUpdate() end
 				if frame.Buffs then frame.Buffs:ForceUpdate() end
 				if frame.Debuffs then frame.Debuffs:ForceUpdate() end
@@ -1594,6 +1598,17 @@ do
 			else
 				frame.elapsedAuras = auras + elapsed
 			end
+		end
+	end
+
+	function UF:UpdateEventlessThrottle()
+		local n = GetNumGroupMembers()
+		if n > 25 then
+			eventlessScale = 1.5
+		elseif n > 10 then
+			eventlessScale = 1.2
+		else
+			eventlessScale = 1.0
 		end
 	end
 
@@ -2251,6 +2266,7 @@ function UF:Initialize()
 	UF:UpdateColors()
 
 	UF:RegisterEvent('PLAYER_ENTERING_WORLD')
+	UF:RegisterEvent('GROUP_ROSTER_UPDATE', 'UpdateEventlessThrottle')
 	UF:RegisterEvent('PLAYER_TARGET_CHANGED')
 	UF:RegisterEvent('PLAYER_FOCUS_CHANGED')
 	UF:RegisterEvent('SOUNDKIT_FINISHED')
