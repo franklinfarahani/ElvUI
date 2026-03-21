@@ -2214,6 +2214,14 @@ function UF:AfterStyleCallback()
 	elseif unit == 'assist' or unit == 'assisttarget' then
 		UF:Update_AssistFrames(self, UF.db.units.assist)
 		UF:Update_FontStrings()
+	elseif strmatch(unit, '^raid%d') then
+		-- oUF re-enables all elements after the style function; re-disable Power
+		-- if the user has power bars turned off so UNIT_POWER_FREQUENT isn't registered
+		local db = UF.db.units[unit]
+		if db and not db.power.enable and self:IsElementEnabled('Power') then
+			self:DisableElement('Power')
+			self:Tag(self.Power.value, '')
+		end
 	end
 
 	if self.UpdateAllElements then
