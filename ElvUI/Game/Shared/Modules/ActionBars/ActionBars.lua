@@ -69,6 +69,15 @@ local Masque = E.Masque
 local FlyoutMasqueGroup = Masque and Masque:Group('ElvUI', 'ActionBar Flyouts')
 local VehicleMasqueGroup = Masque and Masque:Group('ElvUI', 'ActionBar Leave Vehicle')
 
+-- Weak-keyed state table for properties on Blizzard-owned buttons (PetActionButton,
+-- ExtraActionButton, micro buttons). Keeps addon state off secure frame objects to
+-- prevent taint propagation in WoW 12.0+. Entries are GC'd with the button.
+do
+	local t, get = E:CreateFrameStateTable()
+	AB.blizzButtonState = t   -- raw table for reads (no auto-create)
+	AB.getButtonState = get   -- getter for writes (auto-creates sub-table)
+end
+
 local buttonDefaults = {
 	hideElements = {},
 	colors = {},

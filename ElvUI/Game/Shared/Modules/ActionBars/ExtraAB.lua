@@ -40,7 +40,8 @@ function AB:ExtraButtons_BossStyle(button)
 	button:HookScript('OnEnter', AB.ExtraButtons_OnEnter)
 	button:HookScript('OnLeave', AB.ExtraButtons_OnLeave)
 
-	button.HotKey:SetText(GetBindingKey(button.commandName))
+	local bstate = AB.blizzButtonState[button]
+	button.HotKey:SetText(GetBindingKey(bstate and bstate.commandName))
 
 	AB:FixKeybindText(button)
 	AB:FixKeybindColor(button)
@@ -270,7 +271,8 @@ function AB:ExtraButtons_SetupAbility()
 		for i = 1, _G.ExtraActionBarFrame:GetNumChildren() do
 			local button = _G['ExtraActionButton'..i]
 			if button then
-				button.commandName = 'EXTRAACTIONBUTTON'..i -- to support KB like retail
+				-- Store off the Blizzard secure frame to avoid taint (WoW 12.0+)
+			AB.getButtonState(button).commandName = 'EXTRAACTIONBUTTON'..i -- to support KB like retail
 
 				AB:ExtraButtons_BossStyle(button)
 			end
@@ -315,7 +317,8 @@ function AB:UpdateExtraBindings()
 	_G.ExtraActionBarFrame.db = E.db.actionbar.extraActionButton
 
 	for _, button in pairs(extraBtns) do
-		button.HotKey:SetText(GetBindingKey(button.commandName))
+		local bstate = AB.blizzButtonState[button]
+		button.HotKey:SetText(GetBindingKey(bstate and bstate.commandName))
 
 		AB:FixKeybindText(button)
 		AB:FixKeybindColor(button)

@@ -219,10 +219,12 @@ function AB:BindUpdate(button, spellmacro)
 		if not bind.name then return end
 		trigger = true
 
+		local blizzState = AB.blizzButtonState[button]
+		local commandName = button.commandName or (blizzState and blizzState.commandName)
 		if button.keyBoundTarget then
 			button.bindstring = button.keyBoundTarget
-		elseif button.commandName then
-			button.bindstring = button.commandName
+		elseif commandName then
+			button.bindstring = commandName
 		elseif button.action then
 			local action = tonumber(button.action)
 			local modact = 1+(action-1)%12
