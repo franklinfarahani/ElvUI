@@ -5,6 +5,7 @@ local next = next
 local wipe = wipe
 local pcall = pcall
 local select = select
+local GetTime = GetTime
 
 local UnitGUID = UnitGUID
 local UnitName = UnitName
@@ -25,6 +26,10 @@ local auraFiltered = {
 -- display-order index map built during full scans: [unit][filter][displayIndex] = auraInstanceID
 -- invalidated (wiped) on partial add/remove since display positions shift
 local auraByIndex = {}
+-- throttle full scans: [unit] = GetTime() of last ProcessExisting call
+-- multiple oUF frames for the same unit all share one scan per 50ms window
+local lastFullScan = {}
+local FULL_SCAN_THROTTLE = 0.05
 
 oUF.AuraInfo = auraInfo -- export it, not filtered
 oUF.AuraFiltered = auraFiltered -- by filter
@@ -205,9 +210,15 @@ local function ShouldSkipAura(frame, event, unit, updateInfo, showFunc)
 
 		return true -- who are you
 	elseif hasValidPlayer ~= false and event ~= 'ElvUI_UpdateAllElements' then -- skip in this case
-		oUF:ClearUnitAuraInfo(unit) -- clear these since we cant verify it
-
-		ProcessExisting(frame, event, unit) -- we need to collect full data here
+		-- gate: multiple oUF frames for the same unit share one full scan per 50ms window
+		-- prevents N redundant GetAuraSlots+GetAuraDataBySlot sweeps for N frames on the same unit
+		local now = GetTime()
+		if not lastFullScan[unit] or now - lastFullScan[unit] >= FULL_SCAN_THROTTLE then
+			oUF:ClearUnitAuraInfo(unit) -- clear these since we cant verify it
+			ProcessExisting(frame, event, unit) -- we need to collect full data here
+			lastFullScan[unit] = now
+		end
+		-- else: cache is warm; downstream frames read from the already-populated auraInfo/auraFiltered
 	end
 
 	return false -- this is from something
@@ -215,6 +226,7 @@ end
 
 function oUF:ClearUnitAuraInfo(unit)
 	wipe(auraInfo[unit])
+	lastFullScan[unit] = nil -- allow immediate rescan after explicit invalidation
 
 	local unitByIndex = auraByIndex[unit]
 	if unitByIndex then
