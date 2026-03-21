@@ -18,7 +18,7 @@
 - [x] [P2-004](P2-004-adaptive-ticker-intervals.md) Adaptive ticker intervals by raid size and combat state — commit `8d68ad7`
 
 ## P3 — Architectural / future-facing
-- [ ] [P3-001](P3-001-event-driven-range-checking.md) Event-driven range checking via `C_ActionBar.EnableActionRangeCheck`
-- [ ] [P3-002](P3-002-set-alpha-from-boolean.md) `SetAlphaFromBoolean` for secret boolean scenarios
-- [ ] [P3-003](P3-003-weak-keyed-frame-state.md) Weak-keyed frame state tables (taint safety)
+- [x] [P3-001](P3-001-event-driven-range-checking.md) Event-driven range checking via `C_ActionBar.EnableActionRangeCheck` — already done (LibActionButton:1511,1622 + oUF range:118-119)
+- [x] [P3-002](P3-002-set-alpha-from-boolean.md) `SetAlphaFromBoolean` for secret boolean scenarios — already done (oUF range:62, castbar:418, auras:261, oUF_Fader:58)
+- [~] [P3-003](P3-003-weak-keyed-frame-state.md) Weak-keyed frame state tables (taint safety) — Phase 2+3 done (Core.lua helper + PetActionButton/ExtraActionButton commandName/parentName migrated, commit `bde862d`); Skins IsSkinned + MicroBar db/handleBackdrop remain
 - [ ] [P3-004](P3-004-aceevent-direct-dispatch.md) Replace AceEvent dispatch with direct frame handlers for hot events
