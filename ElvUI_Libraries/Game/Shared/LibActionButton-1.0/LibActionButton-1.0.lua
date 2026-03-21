@@ -144,6 +144,27 @@ local UpdateRange -- Sezz
 local UpdateTargetAuras -- Simpy
 local TARGETAURA_ENABLED = false
 
+local slotChangedPending = false
+local slotChangedAll = false
+local dirtySlots = {}
+local function FlushSlotChanged()
+	slotChangedPending = false
+	for button in next, ButtonRegistry do
+		if button._state_type == "action" then
+			local action = tonumber(button._state_action)
+			if slotChangedAll or dirtySlots[action] then
+				ClearNewActionHighlight(action, true, false)
+				Update(button, 'ACTIONBAR_SLOT_CHANGED')
+			end
+		end
+	end
+	slotChangedAll = false
+	wipe(dirtySlots)
+	if TARGETAURA_ENABLED then
+		UpdateTargetAuras('ACTIONBAR_SLOT_CHANGED')
+	end
+end
+
 local RangeFont
 do -- properly support range symbol when it's shown ~Simpy
 	local locale = GetLocale()
@@ -1580,15 +1601,14 @@ function OnEvent(_, event, arg1, arg2, arg3, arg4)
 			tooltipOwner:SetTooltip()
 		end
 	elseif event == "ACTIONBAR_SLOT_CHANGED" then
-		for button in next, ButtonRegistry do
-			if button._state_type == "action" and (arg1 == 0 or arg1 == tonumber(button._state_action)) then
-				ClearNewActionHighlight(button._state_action, true, false)
-				Update(button, event)
-			end
+		if arg1 == 0 then
+			slotChangedAll = true
+		else
+			dirtySlots[tonumber(arg1)] = true
 		end
-
-		if TARGETAURA_ENABLED then
-			UpdateTargetAuras(event)
+		if not slotChangedPending then
+			slotChangedPending = true
+			C_Timer.After(0, FlushSlotChanged)
 		end
 	elseif event == "PLAYER_ENTERING_WORLD" or event == "UPDATE_VEHICLE_ACTIONBAR" then
 		ForAllButtons(Update, nil, event)
