@@ -1,5 +1,6 @@
 local E, L, V, P, G = unpack(ElvUI)
 local A = E:GetModule('Auras')
+local ElvUF = E.oUF
 local LSM = E.Libs.LSM
 
 local _G = _G
@@ -275,8 +276,21 @@ end
 
 function A:UpdateAura(button, index)
 	local unitToken = button.header:GetAttribute('unit')
-	local success, data = pcall(GetAuraDataByIndex, unitToken, index, button.filter)
-	if not success or not data then return end
+
+	-- prefer shared oUF display-index cache (populated by auraskip on full scans)
+	-- avoids a redundant C_UnitAuras.GetAuraDataByIndex crossing for the player unit
+	local data
+	local byIndex = ElvUF and ElvUF.AuraByIndex and ElvUF.AuraByIndex[unitToken]
+	if byIndex then
+		local instanceID = byIndex[button.filter] and byIndex[button.filter][index]
+		data = instanceID and ElvUF.AuraInfo[unitToken] and ElvUF.AuraInfo[unitToken][instanceID]
+	end
+
+	if not data then
+		local success
+		success, data = pcall(GetAuraDataByIndex, unitToken, index, button.filter)
+		if not success or not data then return end
+	end
 
 	local icon = data.icon
 	local duration = data.duration
