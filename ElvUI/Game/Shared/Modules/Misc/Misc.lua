@@ -399,9 +399,9 @@ end
 function M:ToggleInterrupt()
 	local announce = E.db.general.interruptAnnounce
 	if announce and announce ~= 'NONE' then
-		M:RegisterEvent('COMBAT_LOG_EVENT_UNFILTERED')
+		E.FastEvent.Register(M, 'COMBAT_LOG_EVENT_UNFILTERED', function() M:COMBAT_LOG_EVENT_UNFILTERED() end)
 	else
-		M:UnregisterEvent('COMBAT_LOG_EVENT_UNFILTERED')
+		E.FastEvent.Unregister(M, 'COMBAT_LOG_EVENT_UNFILTERED')
 	end
 end
 

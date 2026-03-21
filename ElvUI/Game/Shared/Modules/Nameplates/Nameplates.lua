@@ -1072,13 +1072,13 @@ function NP:Initialize()
 	NP:RegisterEvent('PLAYER_REGEN_DISABLED')
 	NP:RegisterEvent('PLAYER_ENTERING_WORLD')
 	NP:RegisterEvent('UNIT_FACTION', 'NamePlateCallBack')
-	NP:RegisterEvent('UNIT_HEALTH', 'NamePlateCallBack')
+	E.FastEvent.Register(NP, 'UNIT_HEALTH', function(event, unit) NP:NamePlateCallBack(event, unit) end)
 	NP:RegisterEvent('UNIT_MAXHEALTH', 'NamePlateCallBack')
 	NP:RegisterEvent('PLAYER_UPDATE_RESTING', 'EnviromentConditionals')
 	NP:RegisterEvent('ZONE_CHANGED_NEW_AREA', 'EnviromentConditionals')
 
 	if not E.Retail then
-		NP:RegisterEvent('COMBAT_LOG_EVENT_UNFILTERED')
+		E.FastEvent.Register(NP, 'COMBAT_LOG_EVENT_UNFILTERED', function() NP:COMBAT_LOG_EVENT_UNFILTERED() end)
 	end
 
 	NP:HideInterfaceOptions()
