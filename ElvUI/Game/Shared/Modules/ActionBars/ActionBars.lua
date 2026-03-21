@@ -236,7 +236,8 @@ function AB:HandleButton(bar, button, index, lastButton, lastColumnButton)
 		bar.backdrop:Point(horizontal, button, horizontal, anchorLeft and -db.backdropSpacing or db.backdropSpacing, 0)
 	end
 
-	if button.handleBackdrop then
+	local bs = AB.blizzButtonState[button]
+	if bs and bs.handleBackdrop then
 		local anchorPoint = anchorUp and 'TOP' or 'BOTTOM'
 		bar.backdrop:Point(anchorPoint, button, anchorPoint, 0, anchorUp and db.backdropSpacing or -db.backdropSpacing)
 	end
@@ -246,7 +247,8 @@ function AB:TrimIcon(button, masque)
 	local icon = button.icon or button.Icon
 	if not icon then return end
 
-	if button.db and not button.db.keepSizeRatio then
+	local bs = AB.blizzButtonState[button]
+	if bs and bs.db and not bs.db.keepSizeRatio then
 		local width, height = button:GetSize()
 		local left, right, top, bottom = E:CropRatio(width, height)
 		icon:SetTexCoord(left, right, top, bottom)
@@ -355,7 +357,7 @@ function AB:PositionAndSizeBar(barName)
 		lastButton = bar.buttons[i-1]
 		lastColumnButton = bar.buttons[i-buttonsPerRow]
 		button = bar.buttons[i]
-		button.db = db
+		AB.getButtonState(button).db = db
 
 		if i == 1 or i == buttonsPerRow then
 			anchorRowButton = button
@@ -363,10 +365,10 @@ function AB:PositionAndSizeBar(barName)
 
 		if i > numButtons then
 			button:Hide()
-			button.handleBackdrop = nil
+			AB.getButtonState(button).handleBackdrop = nil
 		else
 			button:Show()
-			button.handleBackdrop = true -- keep over HandleButton
+			AB.getButtonState(button).handleBackdrop = true -- keep over HandleButton
 			lastShownButton = button
 		end
 
@@ -882,7 +884,8 @@ function AB:UpdateMasque(bar, masqueGroup)
 end
 
 function AB:ConfigureProfessionQuality(button)
-	local db = button.db and button.db.professionQuality
+	local bs = AB.blizzButtonState[button]
+	local db = bs and bs.db and bs.db.professionQuality
 	if db then
 		button.ProfessionQualityOverlayFrame:ClearAllPoints()
 		button.ProfessionQualityOverlayFrame:Point(db.point, db.xOffset, db.yOffset)
@@ -892,7 +895,8 @@ function AB:ConfigureProfessionQuality(button)
 end
 
 function AB:UpdateProfessionQuality(button)
-	local db, atlas = button.db and button.db.professionQuality
+	local bs = AB.blizzButtonState[button]
+	local db, atlas = bs and bs.db and bs.db.professionQuality
 	local enable = db and db.enable
 	if enable then
 		local action = button._state_type == 'action' and button._state_action
@@ -1200,7 +1204,7 @@ end
 function AB:IconIntroTracker_Skin()
 	local left, right, top, bottom = E:GetTexCoords()
 	for _, iconIntro in ipairs(self.iconList) do
-		if not iconIntro.IsSkinned then
+		if not AB.blizzButtonState[iconIntro] or not AB.blizzButtonState[iconIntro].IsSkinned then
 			iconIntro.trail1.icon:SetTexCoord(left, right, top, bottom)
 			iconIntro.trail1.bg:SetTexCoord(left, right, top, bottom)
 
@@ -1213,7 +1217,7 @@ function AB:IconIntroTracker_Skin()
 			iconIntro.icon.icon:SetTexCoord(left, right, top, bottom)
 			iconIntro.icon.bg:SetTexCoord(left, right, top, bottom)
 
-			iconIntro.IsSkinned = true
+			AB.getButtonState(iconIntro).IsSkinned = true
 		end
 	end
 end

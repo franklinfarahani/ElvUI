@@ -359,16 +359,17 @@ do
 			local columnButton = _G[columnName]
 
 			if not E.Retail then
-				button.commandName = commandKeys[name] -- to support KB like retail
+				-- Store off the Blizzard micro button frame to avoid taint (WoW 12.0+)
+				AB.getButtonState(button).commandName = commandKeys[name] -- to support KB like retail
 			end
 
-			button.db = db
+			AB.getButtonState(button).db = db
 
 			if i == 1 or i == buttonsPerRow then
 				anchorRowButton = button
 			end
 
-			button.handleBackdrop = true -- keep over HandleButton
+			AB.getButtonState(button).handleBackdrop = true -- keep over HandleButton
 			AB:HandleButton(microBar, button, i, lastButton, columnButton)
 
 			lastButton = button

@@ -160,7 +160,7 @@ function AB:PositionAndSizeBarPet()
 		local lastButton = _G['PetActionButton'..i-1]
 		local lastColumnButton = _G['PetActionButton'..i-buttonsPerRow]
 
-		button.db = db
+		AB.getButtonState(button).db = db
 
 		if i == 1 or i == buttonsPerRow then
 			anchorRowButton = button
@@ -169,12 +169,12 @@ function AB:PositionAndSizeBarPet()
 		if i > numButtons then
 			button:SetScale(0.00001)
 			button:SetAlpha(0)
-			button.handleBackdrop = nil
+			AB.getButtonState(button).handleBackdrop = nil
 		else
 			button:SetScale(1)
 			button:SetAlpha(db.alpha)
 			lastShownButton = button
-			button.handleBackdrop = true -- keep over HandleButton
+			AB.getButtonState(button).handleBackdrop = true -- keep over HandleButton
 		end
 
 		AB:HandleButtonAutoCast(bar, button)

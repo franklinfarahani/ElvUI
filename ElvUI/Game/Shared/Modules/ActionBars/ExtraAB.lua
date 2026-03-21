@@ -17,7 +17,8 @@ function AB:ExtraButtons_AddFrame(frame)
 end
 
 function AB:ExtraButtons_BossStyle(button)
-	if not button or button.IsSkinned then return end
+	local bstate = AB.blizzButtonState[button]
+	if not button or (bstate and bstate.IsSkinned) then return end
 
 	-- normally we handle this in StyleButton but we want
 	-- to skip the cooldown register and use custom one
@@ -40,7 +41,6 @@ function AB:ExtraButtons_BossStyle(button)
 	button:HookScript('OnEnter', AB.ExtraButtons_OnEnter)
 	button:HookScript('OnLeave', AB.ExtraButtons_OnLeave)
 
-	local bstate = AB.blizzButtonState[button]
 	button.HotKey:SetText(GetBindingKey(bstate and bstate.commandName))
 
 	AB:FixKeybindText(button)
@@ -50,7 +50,7 @@ function AB:ExtraButtons_BossStyle(button)
 
 	tinsert(extraBtns, button)
 
-	button.IsSkinned = true
+	AB.getButtonState(button).IsSkinned = true
 end
 
 function AB:ExtraButtons_ZoneStyle()
@@ -59,7 +59,8 @@ function AB:ExtraButtons_ZoneStyle()
 		if spellButton then
 			spellButton:SetAlpha(zoneAlpha)
 
-			if not spellButton.IsSkinned then
+			local sbstate = AB.blizzButtonState[spellButton]
+			if not sbstate or not sbstate.IsSkinned then
 				spellButton.NormalTexture:SetAlpha(0)
 				spellButton:StyleButton()
 				spellButton:SetTemplate()
@@ -76,7 +77,7 @@ function AB:ExtraButtons_ZoneStyle()
 					E:RegisterCooldown(spellButton.Cooldown, 'zonebutton')
 				end
 
-				spellButton.IsSkinned = true
+				AB.getButtonState(spellButton).IsSkinned = true
 			end
 		end
 	end
