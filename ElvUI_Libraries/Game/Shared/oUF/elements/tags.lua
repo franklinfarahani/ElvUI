@@ -689,10 +689,13 @@ end
 local function CreateTagFunc(tag, prefix, suffix)
 	return function(unit, realUnit, customArgs)
 		local str = tag(unit, realUnit, customArgs)
+		if not str then return nil end
 		if oUF:IsSecretValue(str) then
-			return str and WrapString(str, prefix or '', suffix or '') or nil
+			return WrapString(str, prefix or '', suffix or '')
+		elseif not prefix and not suffix then
+			return str
 		else
-			return str and format('%s%s%s', prefix or '', str, suffix or '') or nil
+			return format('%s%s%s', prefix or '', str, suffix or '')
 		end
 	end
 end
@@ -744,7 +747,14 @@ local function GetTagFunc(tagstr)
 			end
 
 			-- we do 1 to num because buffer is shared by all tags and can hold several unneeded vars.
-			self:SetFormattedText(frmt, unpack(tagBuffer, 1, numTags))
+			local newText = format(frmt, unpack(tagBuffer, 1, numTags))
+			if oUF:IsSecretValue(newText) then
+				self._last = nil -- secret values can't be cached via Lua comparison
+				self:SetText(newText)
+			elseif self._last ~= newText then
+				self._last = newText
+				self:SetText(newText)
+			end
 		end
 
 		tagStringFuncs[tagstr] = func
